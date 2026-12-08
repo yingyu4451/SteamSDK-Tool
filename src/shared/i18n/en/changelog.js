@@ -3,6 +3,11 @@
  * 键与源码里的中文原文逐字一致；改中文时两边一起改。
  */
 export default {
+  // —— 1.3.1 ——
+  '文件导入改成先清空目标内容目录、再复制新包：上一次构建留下的旧插件、BepInEx、QA 工具文件不会再跟着新包一起传上 Steam': 'File import now clears the target content folder before copying the new build, so old plugins, BepInEx and QA-tool files from the previous build can no longer travel to Steam with the new upload.',
+  '导入弹窗会提前说明要清空哪个目录；只允许清空「项目文件夹 / 平台」这一层，源文件夹为空、目标不在项目文件夹下或指向磁盘根目录时会直接拒绝，避免误删': 'The import dialog now says which folder will be cleared. It only clears the platform subfolder directly inside the project folder, and refuses when the source is empty, the target sits outside the project folder, or the target points at a drive root — so nothing is deleted by mistake.',
+  '修正 README 里过时的导入说明（以前还写着「直接指过去 / 复制进现有内容目录」两种做法）': 'Fixed the outdated import instructions in the README (it still described the old “point at it directly / copy into the existing content folder” choice).',
+
   // —— 1.3.0 ——
   '界面支持中文 / English：设置里多了一个「界面语言」，可选「跟随系统」，切换即时生效，不用重启': 'Added an interface language switch: Settings → Language lets you pick Chinese or English, or follow the system, and switching takes effect instantly with no restart.',
   '英文界面覆盖到每个角落：工作台、使用手册、首次运行引导、更新日志，以及报错和状态提示': 'Brought English to every corner of the UI: workbench, manual, first-run guide, changelog, plus error and status messages.',
