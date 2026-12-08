@@ -431,6 +431,9 @@ async function doApply() {
               <span>{{ t('内容会复制到') }}</span>
               <span class="font-mono text-micro text-faint break-all" :title="destRoot">{{ destRoot }}</span>
             </div>
+            <div v-if="destRoot" class="pl-3 text-label text-amber">
+              {{ t('导入前会先清空这个目录里的旧文件。') }}
+            </div>
           </div>
 
           <!-- 会做什么 -->

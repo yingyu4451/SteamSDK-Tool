@@ -109,7 +109,7 @@ D:\SteamSDK\tools\ContentBuilder\
 
 1. 自动分析是哪个平台（`.app` bundle / `UnityPlayer.dll` / `UnityPlayer.so` / `UnityPlayer` 的 dylib）、有多少文件、多大、有哪些该排除的垃圾；
 2. 弹窗让你选放进哪个 Depot（同平台的会标「和你拖的对得上」），没有合适的就**新建一个 Depot**；
-3. 选「直接指过去」（把内容目录改成这个文件夹，不复制）或「复制进现有内容目录」。
+3. 内容统一复制进「项目文件夹 / 平台」目录（例如 `D:\SteamBuilds\MyGame\win64`），并把这个 Depot 的内容目录指到那里；导入前会先清空该目录里的旧文件，避免上一次构建的残留被一起传上 Steam。
 
 zip 会被解到临时目录，解完如果只套了一层同名文件夹会自动往下钻。当前只支持 `.zip`（`.7z` / `.rar` 需要先手动解压）。
 

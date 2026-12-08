@@ -122,6 +122,7 @@ export default {
   '·已占用': '· In use',
   'Depot 名称': 'Depot name',
   '内容会复制到': 'Content will be copied to',
+  '导入前会先清空这个目录里的旧文件。': 'Old files in this folder are cleared before the new content is copied in.',
   '＋ 脚本 {file}': '+ Script {file}',
   '处理中…': 'Working...',
   '同步并导入': 'Sync and import',

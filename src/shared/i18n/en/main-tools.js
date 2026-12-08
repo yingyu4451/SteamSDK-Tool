@@ -76,9 +76,27 @@ export default {
   '系统 + 架构组合出来是 {os}，和选的 {platform} 不一致':
     'OS + architecture resolves to {os}, which does not match the selected {platform}',
   '找不到要导入的文件夹：{path}': 'Import folder not found: {path}',
-  '复制失败：{message}': 'Copy failed: {message}',
   '新建 Depot 失败': 'Could not create depot',
   '更新 Depot 内容目录失败': 'Could not update the depot content folder',
+  '这个 App 还没有项目文件夹，先在「编辑」里设置再导入':
+    'This app has no project folder yet — set it under “Edit” before importing',
+  '项目文件夹是整个磁盘的根目录，拒绝清空：{path}':
+    'The project folder is a drive root; refusing to clear it: {path}',
+  '只能导入到项目文件夹下的平台子目录，拒绝清空：{path}':
+    'Imports may only target a platform subfolder inside the project folder; refusing to clear: {path}',
+  '不能清空整个磁盘：{path}': 'Refusing to clear an entire drive: {path}',
+  '不能清空构建根目录：{path}': 'Refusing to clear the builds root: {path}',
+  '源文件夹包含了目标内容目录，不能先清空再导入：{src} → {dest}':
+    'The source folder contains the target content folder; cannot clear it first: {src} → {dest}',
+  '要导入的文件夹是空的，没有清空目标目录':
+    'The folder to import is empty; the target content folder was not cleared',
+  '读不了要导入的文件夹：{message}': 'Cannot read the folder to import: {message}',
+  '目标内容目录不可用：{message}': 'The target content folder is not usable: {message}',
+  '准备导入暂存目录失败：{message}': 'Could not prepare the import staging folder: {message}',
+  '清空内容目录失败：{message}（可能有文件被占用，关掉占用它的程序再试）':
+    'Could not clear the content folder: {message} (a file may be in use — close the program using it and retry)',
+  '复制失败：{message}（旧文件已清空，重新导入一次即可）':
+    'Copy failed: {message} (old files were cleared; import again to finish)',
 
   // --- vdf-edit.js：Depot 语言回退值（语言表本身是模块加载时的常量，保持中文） ---
   '所有语言': 'All languages',

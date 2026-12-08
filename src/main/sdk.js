@@ -306,8 +306,8 @@ function depotPlatformFromName(name) {
   return t('未知')
 }
 
-/** 读取单个 App 的全部信息（app vdf + 它引用的每个 depot vdf） */
-export function readApp(appDirName, settings) {
+/** 定位 App 目录里的 app_*.vdf（不含 preview），只找文件，不解析内容 */
+function locateAppFile(appDirName, settings) {
   const p = getPaths(settings)
   const dir = path.join(p.scriptsDir, appDirName)
 
@@ -321,8 +321,28 @@ export function readApp(appDirName, settings) {
     return { error: t('找不到目录 {dir}', { dir }) }
   }
   if (!appFile) return { error: t('目录 {dir} 里没有 app_*.vdf', { dir }) }
+  return { dir, appFile, appPath: path.join(dir, appFile) }
+}
 
-  const appPath = path.join(dir, appFile)
+/**
+ * 只读 App 的项目文件夹（app vdf 里的 ContentRoot）。
+ * 导入前要靠它做「只能清空项目文件夹下平台子目录」的边界检查 —— 不能走
+ * readApp，那个会把每个 Depot 的内容目录全扫一遍，大包会先卡十几秒。
+ */
+export function readAppProjectDir(appDirName, settings) {
+  const loc = locateAppFile(appDirName, settings)
+  if (loc.error) return { error: loc.error }
+  const appText = readText(loc.appPath)
+  if (appText == null) return { error: t('读取失败 {path}', { path: loc.appPath }) }
+  return { ...loc, projectDir: getString(parseVdf(appText), 'ContentRoot') }
+}
+
+/** 读取单个 App 的全部信息（app vdf + 它引用的每个 depot vdf） */
+export function readApp(appDirName, settings) {
+  const loc = locateAppFile(appDirName, settings)
+  if (loc.error) return { error: loc.error }
+  const { dir, appFile, appPath } = loc
+
   const appText = readText(appPath)
   if (appText == null) return { error: t('读取失败 {path}', { path: appPath }) }
 

@@ -111,7 +111,7 @@ Drag a **folder or zip archive** straight from Explorer into the window:
 
 1. It works out the platform (`.app` bundle / `UnityPlayer.dll` / `UnityPlayer.so` / `UnityPlayer` dylib), the file count, the total size, and which junk should be excluded;
 2. A dialog asks which Depot to put it in (the platform match is labelled "this is the one you dragged"), or offers to **create a new Depot**;
-3. Choose either **point at it directly** (repoint the content root, no copy) or **copy into the existing content root**.
+3. Content is always copied into the project folder's platform subfolder (e.g. `D:\SteamBuilds\MyGame\win64`) and the depot's content root points there; the folder is cleared first, so leftovers from a previous build are never uploaded.
 
 Zip files are extracted to a temp directory, and a single wrapping folder is unwrapped automatically. Only `.zip` is supported today (`.7z` / `.rar` must be extracted manually first).
 

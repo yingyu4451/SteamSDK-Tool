@@ -9,9 +9,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { platformById, platformFromOsArch } from './vdf-edit.js'
-import { addDepot, updateDepotFields } from './sdk.js'
+import { addDepot, updateDepotFields, readAppProjectDir } from './sdk.js'
 import { setDepotMeta } from './store.js'
 import { t } from './i18n.js'
+import { replaceDirContents, samePath } from './content-dir.mjs'
 
 const ZIP_EXT = ['.zip']
 const ARCHIVE_EXT = ['.zip', '.7z', '.rar', '.tar', '.gz', '.xz', '.tar.gz']
@@ -43,6 +44,44 @@ export function isArchive(p) {
 export function guessAppIdFromName(name) {
   const m = String(name).match(/Steam\([A-Za-z]*-(\d{3,})\)/)
   return m ? m[1] : ''
+}
+
+/** realpath 失败（路径还不存在）时退回字面路径 */
+function realPathSafe(p) {
+  try {
+    return fs.realpathSync.native(p)
+  } catch {
+    return path.resolve(p)
+  }
+}
+
+/** child 是否正好是 parent 的下一层（不能等于 parent，也不能更深） */
+function isDirectChild(parent, child) {
+  const rel = path.relative(parent.toLowerCase(), child.toLowerCase())
+  return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.includes(path.sep)
+}
+
+/** 把 replaceDirContents 抛出的错误翻译成用户看得懂的话 */
+function copyErrorMessage(e, src, dest) {
+  if (e?.code === 'root') return t('不能清空整个磁盘：{path}', { path: dest })
+  if (e?.code === 'dest-in-source') {
+    return t('源文件夹包含了目标内容目录，不能先清空再导入：{src} → {dest}', { src, dest })
+  }
+  if (e?.code === 'missing-source') return t('找不到要导入的文件夹：{path}', { path: src })
+  if (e?.code === 'empty-source') return t('要导入的文件夹是空的，没有清空目标目录')
+  if (e?.code === 'unreadable-source') {
+    return t('读不了要导入的文件夹：{message}', { message: e?.message || '' })
+  }
+  if (e?.code === 'dest-unavailable') {
+    return t('目标内容目录不可用：{message}', { message: e?.message || '' })
+  }
+  if (e?.phase === 'stage') return t('准备导入暂存目录失败：{message}', { message: e?.message || '' })
+  if (e?.phase === 'clear') {
+    return t('清空内容目录失败：{message}（可能有文件被占用，关掉占用它的程序再试）', {
+      message: e?.message || ''
+    })
+  }
+  return t('复制失败：{message}（旧文件已清空，重新导入一次即可）', { message: e?.message || '' })
 }
 
 /** 从名字里猜平台：.../win64、.../macos、MyGame_Win64 之类 */
@@ -389,9 +428,9 @@ export async function analyzeTarget(target, settings, onProgress) {
 /**
  * 第二步：放。
  *
- * 只有一种做法：把源文件夹里的内容复制进「项目文件夹\<平台>」，
+ * 只有一种做法：先清空「项目文件夹\<平台>」里的旧内容，再把源文件夹复制进去，
  * 再把目标 Depot 的 contentRoot 指到那个目录（新建 Depot 时 contentRoot 直接就是它）。
- * 源和目标是同一个目录时跳过复制，不算错误。
+ * 源和目标是同一个目录时跳过，不算错误（这种情况绝不能清空）。
  *
  * depotFile 为空表示要新建一个 Depot。
  */
@@ -419,6 +458,40 @@ export async function applyDrop(spec, settings) {
     if (osArch && osArch !== platform) {
       return { ok: false, error: t('系统 + 架构组合出来是 {os}，和选的 {platform} 不一致', { os: platformById(osArch).label, platform: plat.label }) }
     }
+  }
+
+  // ---- 0. 删除边界：导入会先清空目标目录，只允许清空「项目文件夹\平台」这一层 ----
+  const project = readAppProjectDir(appDirName, settings)
+  if (project.error) return { ok: false, error: project.error }
+  const projectDir = String(project.projectDir || '').trim()
+  if (!projectDir) {
+    return { ok: false, error: t('这个 App 还没有项目文件夹，先在「编辑」里设置再导入') }
+  }
+  const projectAbs = path.resolve(projectDir)
+  if (path.parse(projectAbs).root === projectAbs) {
+    return { ok: false, error: t('项目文件夹是整个磁盘的根目录，拒绝清空：{path}', { path: projectAbs }) }
+  }
+  // 先按字面路径确认是「项目文件夹\平台」；目标已存在时再用 realpath 复核，
+  // 防止平台目录其实是指向别处的 junction / 符号链接。
+  if (!isDirectChild(projectAbs, contentRootAbs)) {
+    return {
+      ok: false,
+      error: t('只能导入到项目文件夹下的平台子目录，拒绝清空：{path}', { path: contentRootAbs })
+    }
+  }
+  const realProject = realPathSafe(projectAbs)
+  const realTarget = realPathSafe(contentRootAbs)
+  if (fs.existsSync(contentRootAbs) && !isDirectChild(realProject, realTarget)) {
+    return {
+      ok: false,
+      error: t('只能导入到项目文件夹下的平台子目录，拒绝清空：{path}', { path: contentRootAbs })
+    }
+  }
+  if (path.parse(realTarget).root === realTarget) {
+    return { ok: false, error: t('不能清空整个磁盘：{path}', { path: contentRootAbs }) }
+  }
+  if (settings?.buildsRoot && samePath(realTarget, settings.buildsRoot)) {
+    return { ok: false, error: t('不能清空构建根目录：{path}', { path: contentRootAbs }) }
   }
 
   // ---- 1. 先把源文件夹落到磁盘上 ----
@@ -490,17 +563,18 @@ export async function applyDrop(spec, settings) {
     cleanupProbe(settings)
   }
 
-  // ---- 2. 复制进项目平台目录，再把目标 Depot 的 contentRoot 指过去 ----
+  // ---- 2. 先清空项目平台目录再复制，最后把目标 Depot 的 contentRoot 指过去 ----
   let depotFile = depotFileInput
   let created = null
   try {
-    // 源就是目标（用户把项目平台目录自己拖了进来）时跳过复制，不报错
-    if (srcAbs.toLowerCase() !== contentRootAbs.toLowerCase()) {
+    // 源就是目标（用户把项目平台目录自己拖了进来）时跳过；绝不能先清空
+    if (!samePath(srcAbs, contentRootAbs)) {
       try {
-        fs.mkdirSync(contentRootAbs, { recursive: true })
-        fs.cpSync(srcAbs, contentRootAbs, { recursive: true, force: true })
+        replaceDirContents(srcAbs, contentRootAbs, {
+          stageRoot: path.join(settings?.buildsRoot || path.dirname(contentRootAbs), '.drop-probe')
+        })
       } catch (e) {
-        return { ok: false, error: t('复制失败：{message}', { message: e.message }) }
+        return { ok: false, error: copyErrorMessage(e, srcAbs, contentRootAbs) }
       }
     }
 
